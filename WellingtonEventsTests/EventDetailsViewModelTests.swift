@@ -24,12 +24,12 @@ struct EventDetailsViewModelTests {
             displayDate: "June 11, 2026",
             url: "https://example.com/event",
             source: "TestSource",
-            eventType: "Concert",
+            labels: ["Concert"],
             location: location
         )
     }
 
-    @Test @MainActor func generateSnapshotSetsLocationFromCoordinates() async {
+    @Test(.timeLimit(.minutes(1))) @MainActor func generateSnapshotSetsLocationFromCoordinates() async {
         let event = makeEvent(lat: -41.29, long: 174.78)
         let viewModel = EventDetailsViewModel(event: event, repository: nil)
 
@@ -40,7 +40,7 @@ struct EventDetailsViewModelTests {
         #expect(viewModel.location?.longitude == 174.78)
     }
 
-    @Test @MainActor func generateSnapshotSetsImage() async {
+    @Test(.timeLimit(.minutes(1))) @MainActor func generateSnapshotSetsImage() async {
         let event = makeEvent(lat: -41.2865, long: 174.7762)
         let viewModel = EventDetailsViewModel(event: event, repository: nil)
 
@@ -49,7 +49,7 @@ struct EventDetailsViewModelTests {
         #expect(viewModel.image != nil)
     }
 
-    @Test @MainActor func generateSnapshotTogglesLoadingFlag() async {
+    @Test(.timeLimit(.minutes(1))) @MainActor func generateSnapshotTogglesLoadingFlag() async {
         let event = makeEvent(lat: -41.2865, long: 174.7762)
         let viewModel = EventDetailsViewModel(event: event, repository: nil)
 

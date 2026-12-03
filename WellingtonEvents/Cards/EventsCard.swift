@@ -65,6 +65,7 @@ struct EventsCardView: View {
                 }
             }
         }
+        .accessibilityIdentifier(AccessibilityID.eventCard(id: event.id))
         .frame(width: width)
     }
 }

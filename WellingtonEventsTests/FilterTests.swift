@@ -25,7 +25,7 @@ struct FilterTests {
             displayDate: "June 11, 2026",
             url: "https://example.com",
             source: source,
-            eventType: eventType,
+            labels: [eventType],
             location: location
         )
     }
@@ -62,13 +62,13 @@ struct FilterTests {
     // MARK: - EventTypesFilter
 
     @Test func eventTypesFilterMatchesCorrectType() {
-        let filter = EventTypesFilter(eventTypes: ["Concert", "Festival"])
+        let filter = EventTypesFilter(labels: ["Concert", "Festival"])
         let event = makeEvent(eventType: "Concert")
         #expect(filter.matches(event) == true)
     }
 
     @Test func eventTypesFilterRejectsWrongType() {
-        let filter = EventTypesFilter(eventTypes: ["Concert", "Festival"])
+        let filter = EventTypesFilter(labels: ["Concert", "Festival"])
         let event = makeEvent(eventType: "Comedy")
         #expect(filter.matches(event) == false)
     }
@@ -297,12 +297,5 @@ struct FilterTests {
         let filter = DistanceFilter(distance: 10)
         let event = makeEvent(location: nil)
         #expect(filter.matches(event) == false)
-    }
-
-    @Test func distanceFilterUsesFilterLocationForBurger() {
-        let filter = DistanceFilter(distance: 10)
-        let burger = makeBurger()
-        let result = filter.matches(burger)
-        #expect(result == true || result == false)
     }
 }

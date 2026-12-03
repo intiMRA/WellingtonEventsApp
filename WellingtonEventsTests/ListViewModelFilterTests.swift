@@ -36,7 +36,7 @@ struct ListViewModelFilterTests {
             displayDate: "",
             url: "https://example.com",
             source: source,
-            eventType: eventType,
+            labels: [eventType],
             location: location
         )
     }
@@ -273,8 +273,8 @@ struct ListViewModelFilterTests {
     }
 
     @Test @MainActor func clearAllFiltersRestoresAllEvents() {
-        let e1 = makeEvent(id: "1", eventType: "Concert", source: "Eventfinda")
-        let e2 = makeEvent(id: "2", eventType: "Comedy", source: "Humanitix")
+        let e1 = makeEvent(id: "1", source: "Eventfinda", eventType: "Concert")
+        let e2 = makeEvent(id: "2", source: "Humanitix", eventType: "Comedy")
 
         let vm = makeViewModel(events: [e1, e2])
         vm.didSelectFilterValues(values: ["Concert"], type: "eventType")
@@ -288,9 +288,9 @@ struct ListViewModelFilterTests {
     // MARK: - Combined Filters
 
     @Test @MainActor func combiningFiltersNarrowsResults() {
-        let e1 = makeEvent(id: "1", eventType: "Concert", source: "Eventfinda")
-        let e2 = makeEvent(id: "2", eventType: "Concert", source: "Humanitix")
-        let e3 = makeEvent(id: "3", eventType: "Comedy", source: "Eventfinda")
+        let e1 = makeEvent(id: "1", source: "Eventfinda", eventType: "Concert")
+        let e2 = makeEvent(id: "2", source: "Humanitix", eventType: "Concert")
+        let e3 = makeEvent(id: "3", source: "Eventfinda", eventType: "Comedy")
 
         let vm = makeViewModel(events: [e1, e2, e3])
         vm.didSelectFilterValues(values: ["Concert"], type: "eventType")

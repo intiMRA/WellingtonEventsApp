@@ -41,6 +41,7 @@ struct EventDetailsView: View {
                     Text("View Event")
                         .bold()
                 }
+                .accessibilityIdentifier(AccessibilityID.eventDetailsViewEventButton)
             }
         }
         .sheet(item: $viewModel.route.webView, id: \.self) { url in
@@ -208,6 +209,7 @@ extension EventDetailsView {
                     .resizable()
                     .squareFrame(size: 36)
             }
+            .accessibilityIdentifier(AccessibilityID.eventDetailsFavouriteButton)
             
             Button {
                 Task {
@@ -265,6 +267,7 @@ extension EventDetailsView {
                         .squareFrame(size: 36)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
+                .accessibilityIdentifier(AccessibilityID.eventDetailsFavouriteButton)
                 
                 Button {
                     Task {

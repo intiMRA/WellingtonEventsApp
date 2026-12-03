@@ -82,6 +82,10 @@ class CalendarManager {
         if let existing = try? await retrieveBurger(burger: burger) {
             return existing
         }
+        return newEKEvent(for: burger)
+    }
+
+    static func newEKEvent(for burger: BurgerModel) -> EKEvent {
         let event = EKEvent(eventStore: eventStore)
         event.title = burger.name
         event.notes = burger.description

@@ -61,11 +61,15 @@
 		};
 		A1112AF82D2B41EC00BE9D0C /* WellingtonEventsTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = WellingtonEventsTests;
 			sourceTree = "<group>";
 		};
 		A1112B022D2B41EC00BE9D0C /* WellingtonEventsUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = WellingtonEventsUITests;
 			sourceTree = "<group>";
 		};
@@ -176,8 +180,6 @@
 				A1112AF82D2B41EC00BE9D0C /* WellingtonEventsTests */,
 			);
 			name = WellingtonEventsTests;
-			packageProductDependencies = (
-			);
 			productName = WellingtonEventsTests;
 			productReference = A1112AF52D2B41EC00BE9D0C /* WellingtonEventsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -199,8 +201,6 @@
 				A1112B022D2B41EC00BE9D0C /* WellingtonEventsUITests */,
 			);
 			name = WellingtonEventsUITests;
-			packageProductDependencies = (
-			);
 			productName = WellingtonEventsUITests;
 			productReference = A1112AFF2D2B41EC00BE9D0C /* WellingtonEventsUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
@@ -468,6 +468,7 @@
 				);
 				MARKETING_VERSION = 2;
 				PRODUCT_BUNDLE_IDENTIFIER = LocalizationLibraryApp.WellingtonEvents;
+				PRODUCT_MODULE_NAME = WellingtonEvents;
 				PRODUCT_NAME = "What's On Welly";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -502,6 +503,7 @@
 				);
 				MARKETING_VERSION = 2;
 				PRODUCT_BUNDLE_IDENTIFIER = LocalizationLibraryApp.WellingtonEvents;
+				PRODUCT_MODULE_NAME = WellingtonEvents;
 				PRODUCT_NAME = "What's On Welly";
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -524,7 +526,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WellingtonEvents.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WellingtonEvents";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/What's On Welly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/What's On Welly";
 			};
 			name = Debug;
 		};
@@ -542,7 +544,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WellingtonEvents.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/WellingtonEvents";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/What's On Welly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/What's On Welly";
 			};
 			name = Release;
 		};

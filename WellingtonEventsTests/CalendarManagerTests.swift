@@ -23,9 +23,9 @@ struct CalendarManagerTests {
         )
     }
 
-    @Test func ekEventSetsCorrectFieldsFromBurgerModel() async {
+    @Test(.timeLimit(.minutes(1))) func newEKEventSetsCorrectFieldsFromBurgerModel() {
         let burger = makeBurger()
-        let ekEvent = await CalendarManager.ekEvent(for: burger)
+        let ekEvent = CalendarManager.newEKEvent(for: burger)
 
         #expect(ekEvent.title == "Wellington Wagyu")
         #expect(ekEvent.notes == "Premium wagyu burger with truffle mayo")

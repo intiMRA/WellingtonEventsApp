@@ -14,6 +14,9 @@ class ContentViewModel {
     var currentFestivals: [Festivals] = []
     
     func fetchFestivals() async {
+        guard !LaunchEnvironment.isUsingMockEvents else {
+            return
+        }
         let festvalStrings: [String] = (try? await NetworkLayer.defaultNetworkLayer.request(.init(urlBuilder: UrlBuilder.festivals, httpMethod: .GET))) ?? []
         
         currentFestivals = festvalStrings.compactMap { Festivals(rawValue: $0) }
