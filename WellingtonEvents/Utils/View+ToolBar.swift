@@ -44,6 +44,7 @@ extension View {
                                 .squareFrame(size: 36)
                         }
                     }
+                    .accessibilityIdentifier(AccessibilityID.favouritesFilterButton)
                 }
             }
     }

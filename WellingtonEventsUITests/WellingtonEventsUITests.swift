@@ -7,37 +7,102 @@
 
 import XCTest
 
+private enum AccessibilityID {
+    static let favouritesFilterButton = "toolbar.favouritesFilter"
+    static let searchPlaceholder = "search.placeholder"
+    static let searchField = "search.field"
+    static let eventDetailsFavouriteButton = "eventDetails.favourite"
+    static let eventDetailsViewEventButton = "eventDetails.viewEvent"
+
+    static func eventCard(id: String) -> String {
+        "eventCard.\(id)"
+    }
+}
+
+private enum MockEvent {
+    static let jazz = "mock-jazz"
+    static let market = "mock-market"
+    static let exhibition = "mock-exhibition"
+}
+
 final class WellingtonEventsUITests: XCTestCase {
+    private static let mockEventsJSONKey = "UITEST_MOCK_EVENTS_JSON"
+    private static let loadTimeout: TimeInterval = 15
+    private static let elementTimeout: TimeInterval = 5
+
+    private var app: XCUIApplication!
 
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
-        let app = XCUIApplication()
+        let mockURL = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "mock-events", withExtension: "json"))
+        app = XCUIApplication()
+        app.launchEnvironment[Self.mockEventsJSONKey] = try String(contentsOf: mockURL, encoding: .utf8)
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        dismissLocationPermissionAlertIfShown()
     }
 
     @MainActor
-    func testLaunchPerformance() throws {
-        if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
-            // This measures how long it takes to launch your application.
-            measure(metrics: [XCTApplicationLaunchMetric()]) {
-                XCUIApplication().launch()
-            }
+    func testListShowsEveryMockEvent() {
+        XCTAssertTrue(card(MockEvent.jazz).waitForExistence(timeout: Self.loadTimeout))
+        XCTAssertTrue(card(MockEvent.market).exists)
+        XCTAssertTrue(card(MockEvent.exhibition).exists)
+    }
+
+    @MainActor
+    func testSearchShowsOnlyMatchingEvents() {
+        XCTAssertTrue(card(MockEvent.jazz).waitForExistence(timeout: Self.loadTimeout))
+
+        app.buttons[AccessibilityID.searchPlaceholder].firstMatch.tap()
+        let searchField = app.textFields[AccessibilityID.searchField]
+        XCTAssertTrue(searchField.waitForExistence(timeout: Self.elementTimeout))
+        searchField.typeText("Harbour")
+
+        XCTAssertTrue(card(MockEvent.jazz).waitForNonExistence(timeout: Self.elementTimeout))
+        XCTAssertTrue(card(MockEvent.market).exists)
+        XCTAssertFalse(card(MockEvent.exhibition).exists)
+    }
+
+    @MainActor
+    func testTappingCardOpensEventDetails() {
+        let jazzCard = card(MockEvent.jazz)
+        XCTAssertTrue(jazzCard.waitForExistence(timeout: Self.loadTimeout))
+
+        jazzCard.tap()
+
+        XCTAssertTrue(app.buttons[AccessibilityID.eventDetailsViewEventButton].waitForExistence(timeout: Self.elementTimeout))
+        XCTAssertTrue(app.buttons[AccessibilityID.eventDetailsFavouriteButton].exists)
+    }
+
+    @MainActor
+    func testFavouritesFilterShowsOnlyFavouritedEvents() {
+        let jazzCard = card(MockEvent.jazz)
+        XCTAssertTrue(jazzCard.waitForExistence(timeout: Self.loadTimeout))
+
+        jazzCard.tap()
+        let favouriteButton = app.buttons[AccessibilityID.eventDetailsFavouriteButton]
+        XCTAssertTrue(favouriteButton.waitForExistence(timeout: Self.elementTimeout))
+        favouriteButton.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let favouritesFilter = app.buttons[AccessibilityID.favouritesFilterButton]
+        XCTAssertTrue(favouritesFilter.waitForExistence(timeout: Self.elementTimeout))
+        favouritesFilter.tap()
+
+        XCTAssertTrue(card(MockEvent.market).waitForNonExistence(timeout: Self.elementTimeout))
+        XCTAssertTrue(card(MockEvent.jazz).exists)
+        XCTAssertFalse(card(MockEvent.exhibition).exists)
+    }
+
+    private func card(_ id: String) -> XCUIElement {
+        app.buttons[AccessibilityID.eventCard(id: id)]
+    }
+
+    private func dismissLocationPermissionAlertIfShown() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let alert = springboard.alerts.firstMatch
+        guard alert.waitForExistence(timeout: Self.elementTimeout) else {
+            return
         }
+        alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
     }
 }

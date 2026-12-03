@@ -31,10 +31,14 @@ struct SearchView: View {
                 .onTapGesture {
                     focusState.wrappedValue = .search
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier(AccessibilityID.searchPlaceholder)
             }
             ZStack(alignment: .trailing) {
                 HStack(alignment: .center) {
                     TextField("", text: $searchText)
+                        .accessibilityIdentifier(AccessibilityID.searchField)
                         .frame(height: 44)
                         .frame(maxWidth: .infinity)
                         .focused(focusState, equals: .search)

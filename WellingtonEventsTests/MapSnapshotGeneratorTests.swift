@@ -15,7 +15,7 @@ struct MapSnapshotGeneratorTests {
         #expect(MapSnapshotGenerator.snapshotSize.height > 0)
     }
 
-    @Test func generateSnapshotReturnsImageForValidLocation() async {
+    @Test(.timeLimit(.minutes(1))) func generateSnapshotReturnsImageForValidLocation() async {
         let wellington = CLLocationCoordinate2D(latitude: -41.2865, longitude: 174.7762)
         let image = await MapSnapshotGenerator.generateSnapshot(for: wellington)
         #expect(image != nil)

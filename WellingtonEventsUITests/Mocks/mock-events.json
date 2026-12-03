@@ -1,0 +1,46 @@
+{
+  "events": [
+    {
+      "id": "mock-jazz",
+      "name": "Jazz Night on Cuba",
+      "description": "Live jazz from local trios.\nDoors open at 7pm.",
+      "imageUrl": null,
+      "venue": "Meow, 9 Edward Street",
+      "dates": ["2099-03-14-19:30"],
+      "displayDate": "Sat 14 Mar",
+      "url": "https://example.com/jazz-night",
+      "source": "Eventfinda",
+      "labels": ["Music"],
+      "coordinates": { "lat": -41.2925, "long": 174.7766 }
+    },
+    {
+      "id": "mock-market",
+      "name": "Harbourside Food Market",
+      "description": "Street food, coffee and fresh produce by the water.",
+      "imageUrl": null,
+      "venue": "Harbourside Market, Cable Street",
+      "dates": ["2099-03-15-08:00"],
+      "displayDate": "Sun 15 Mar",
+      "url": "https://example.com/harbourside-market",
+      "source": "Wellington NZ",
+      "labels": ["Food", "Markets"],
+      "coordinates": { "lat": -41.2905, "long": 174.7822 }
+    },
+    {
+      "id": "mock-exhibition",
+      "name": "Te Papa Light Exhibition",
+      "description": "An immersive light installation across two floors.",
+      "imageUrl": null,
+      "venue": "Te Papa, 55 Cable Street",
+      "dates": ["2099-03-20-10:00", "2099-03-21-10:00"],
+      "displayDate": "Fri 20 Mar + more",
+      "url": "https://example.com/light-exhibition",
+      "source": "Te Papa",
+      "labels": ["Exhibitions"]
+    }
+  ],
+  "filters": {
+    "eventTypes": ["Exhibitions", "Food", "Markets", "Music"],
+    "sources": ["Eventfinda", "Te Papa", "Wellington NZ"]
+  }
+}
