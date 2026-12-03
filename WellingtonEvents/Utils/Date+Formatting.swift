@@ -117,20 +117,15 @@ extension Date {
         return (startOfNextWeek, endOfNextWeek)
     }
     
-    static func weekEndRange() -> (Date, Date) {
-        let now = Date.now
+    private static let sundayWeekday = 1
+    private static let saturdayWeekday = 7
+    
+    static func weekEndRange(from now: Date = .now) -> (Date, Date) {
         let today = calendar.component(.weekday, from: now)
-        var startOfWeekend: Date?
-        
-        if today <= 6 {
-            startOfWeekend = calendar.date(byAdding: DateComponents(day: 7 - today), to: now)
-        }
-        else {
-            startOfWeekend = now
-        }
+        let daysUntilSaturday = today == sundayWeekday ? -1 : saturdayWeekday - today
         
         guard
-            let startOfWeekend,
+            let startOfWeekend = calendar.date(byAdding: DateComponents(day: daysUntilSaturday), to: now),
             let endOfWeekend = calendar.date(byAdding: DateComponents(day: 1), to: startOfWeekend)
         else {
             fatalError("failed to generate week end range")

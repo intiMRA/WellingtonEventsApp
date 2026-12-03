@@ -84,6 +84,19 @@ struct ActionsManagerTests {
         #expect(await repository.deletedCalendarIds == [["gone"]])
     }
 
+    @Test func setUpDropsEventsThatLeftTheFeedFromMemory() async {
+        let kept = makeEvent(id: "kept")
+        let gone = makeEvent(id: "gone")
+        let manager = ActionsManager(repository: RecordingEventsRepository(favourites: [kept, gone], calendar: [kept, gone]))
+
+        await manager.setUp(events: [kept])
+
+        #expect(manager.isEventFavourited(id: "kept"))
+        #expect(!manager.isEventFavourited(id: "gone"))
+        #expect(manager.isEventInCalendar(id: "kept"))
+        #expect(!manager.isEventInCalendar(id: "gone"))
+    }
+
     @Test func setUpLoadsFavouritesAndCalendarState() async {
         let favourite = makeEvent(id: "favourite")
         let inCalendar = makeEvent(id: "in-calendar")

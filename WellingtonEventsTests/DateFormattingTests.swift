@@ -4,6 +4,8 @@ import Foundation
 
 struct DateFormattingTests {
     private let calendar = Date.calendar
+    private let sunday = 1
+    private let monday = 2
     private let saturday = 7
     private let secondsPerWeek: TimeInterval = 7 * 24 * 60 * 60
 
@@ -35,12 +37,27 @@ struct DateFormattingTests {
         #expect(Date.tomorrow() == expected)
     }
 
-    @Test func weekendRangeStartsOnASaturdayAndLastsOneDay() throws {
-        let (start, end) = Date.weekEndRange()
+    @Test(arguments: 0..<7)
+    func weekendRangeIsTheComingOrCurrentSaturdayAndSunday(dayOffset: Int) throws {
+        let mondayNoon = try #require(calendar.date(from: DateComponents(year: 2099, month: 3, day: 16, hour: 12)))
+        #expect(calendar.component(.weekday, from: mondayNoon) == monday)
+        let day = try #require(calendar.date(byAdding: .day, value: dayOffset, to: mondayNoon))
+        let saturdayOfThatWeek = try #require(calendar.date(byAdding: .day, value: saturday - monday, to: mondayNoon))
+
+        let (start, end) = Date.weekEndRange(from: day)
 
         #expect(calendar.component(.weekday, from: start) == saturday)
-        #expect(start >= calendar.startOfDay(for: .now))
+        #expect(calendar.isDate(start, inSameDayAs: saturdayOfThatWeek))
         #expect(try #require(calendar.dateComponents([.day], from: start, to: end).day) == 1)
+    }
+
+    @Test func weekendRangeOnSundayCoversToday() throws {
+        let sundayNoon = try #require(calendar.date(from: DateComponents(year: 2099, month: 3, day: 22, hour: 12)))
+        #expect(calendar.component(.weekday, from: sundayNoon) == sunday)
+
+        let (_, end) = Date.weekEndRange(from: sundayNoon)
+
+        #expect(calendar.isDate(end, inSameDayAs: sundayNoon))
     }
 
     @Test func weekRangeStartsNowAndEndsWithinSevenDays() throws {

@@ -105,21 +105,12 @@ class ActionsManager: ObservableObject {
         guard !events.isEmpty else {
             return
         }
-        try? await repository?.deleteFromFavorites(eventIds: favourites.compactMap { event in
-            if !events.contains(where: { $0.id == event.id }) {
-                return event.id
-            }
-            return nil
-        })
-        
-        try? await repository?.didDeleteFromCalendar(eventIds: eventsInCalendar.compactMap { event in
-            if !events.contains(where: { $0.id == event.id }) {
-                return event.id
-            }
-            return nil
-        })
-        self.eventsInCalendar = eventsInCalendar
-        self.favourites = favourites
+        let feedIds = Set(events.map(\.id))
+        let isInFeed: (EventInfo) -> Bool = { feedIds.contains($0.id) }
+        try? await repository?.deleteFromFavorites(eventIds: favourites.filter { !isInFeed($0) }.map(\.id))
+        try? await repository?.didDeleteFromCalendar(eventIds: eventsInCalendar.filter { !isInFeed($0) }.map(\.id))
+        self.eventsInCalendar = eventsInCalendar.filter(isInFeed)
+        self.favourites = favourites.filter(isInFeed)
     }
     
     func didDeleteFromCalendar(event: EventInfo) async {
