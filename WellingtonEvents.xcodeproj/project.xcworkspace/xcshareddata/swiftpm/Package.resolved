@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/intiMRA/Desing-Library-SPM",
       "state" : {
-        "branch" : "main",
-        "revision" : "d69eff5835f3b042572550ddf9a4bedbb01dd9d4"
+        "branch" : "smooth-fountain-animation",
+        "revision" : "160f7ea5172464f180eae5ac0dcc3bd35d63c3e9"
       }
     },
     {

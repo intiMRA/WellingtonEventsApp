@@ -466,7 +466,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = LocalizationLibraryApp.WellingtonEvents;
 				PRODUCT_MODULE_NAME = WellingtonEvents;
 				PRODUCT_NAME = "What's On Welly";
@@ -501,7 +501,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2;
+				MARKETING_VERSION = 2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = LocalizationLibraryApp.WellingtonEvents;
 				PRODUCT_MODULE_NAME = WellingtonEvents;
 				PRODUCT_NAME = "What's On Welly";
@@ -626,7 +626,7 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/intiMRA/Desing-Library-SPM";
 			requirement = {
-				branch = main;
+				branch = "smooth-fountain-animation";
 				kind = branch;
 			};
 		};
