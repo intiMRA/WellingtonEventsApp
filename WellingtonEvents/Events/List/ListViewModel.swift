@@ -103,7 +103,6 @@ class ListViewModel: ObservableObject {
         }
     
     func fetchEvents(cachePolicy: CachePolicy) async {
-        selectedFilters = []
         isLoading = true
         defer {
             Task { [weak self] in
@@ -113,7 +112,7 @@ class ListViewModel: ObservableObject {
         }
         do {
             let response = try await repository.fetchEvents(cachePolicy: cachePolicy)
-            events = (response?.events.filter { !$0.dates.isEmpty } ?? [])
+            allEvents = (response?.events.filter { !$0.dates.isEmpty } ?? [])
                 .sorted(by: {
                     guard let date1 = $0.dates.first, let date2 = $1.dates.first else {
                         return false
@@ -128,7 +127,7 @@ class ListViewModel: ObservableObject {
             if response?.filters?.sources != nil, !displayFilters.contains(.source) {
                 displayFilters.append(.source)
             }
-            allEvents = events
+            applyFilters()
             needsInitialLoad = false
         }
         catch {

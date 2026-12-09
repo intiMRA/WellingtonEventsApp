@@ -30,6 +30,7 @@ private enum MockEvent {
     static let jazz = "mock-jazz"
     static let market = "mock-market"
     static let exhibition = "mock-exhibition"
+    static let marketSearchTerm = "Harbour"
 }
 
 final class WellingtonEventsUITests: XCTestCase {
@@ -66,7 +67,7 @@ final class WellingtonEventsUITests: XCTestCase {
         app.buttons[AccessibilityID.searchPlaceholder].firstMatch.tap()
         let searchField = app.textFields[AccessibilityID.searchField]
         XCTAssertTrue(searchField.waitForExistence(timeout: Self.elementTimeout))
-        searchField.typeText("Harbour")
+        searchField.typeText(MockEvent.marketSearchTerm)
 
         XCTAssertTrue(card(MockEvent.jazz).waitForNonExistence(timeout: Self.elementTimeout))
         XCTAssertTrue(card(MockEvent.market).exists)
@@ -127,6 +128,23 @@ final class WellingtonEventsUITests: XCTestCase {
 
         XCTAssertTrue(loadingLabel.waitForExistence(timeout: Self.elementTimeout))
         XCTAssertTrue(jazzCard.waitForExistence(timeout: Self.loadTimeout))
+    }
+
+    @MainActor
+    func testPullToRefreshKeepsTheSearchApplied() {
+        XCTAssertTrue(card(MockEvent.jazz).waitForExistence(timeout: Self.loadTimeout))
+        app.buttons[AccessibilityID.searchPlaceholder].firstMatch.tap()
+        let searchField = app.textFields[AccessibilityID.searchField]
+        XCTAssertTrue(searchField.waitForExistence(timeout: Self.elementTimeout))
+        searchField.typeText(MockEvent.marketSearchTerm)
+        XCTAssertTrue(card(MockEvent.jazz).waitForNonExistence(timeout: Self.elementTimeout))
+
+        pullDown(from: card(MockEvent.market), by: Self.longPull, holdingFor: 0)
+
+        XCTAssertTrue(loadingLabel.waitForExistence(timeout: Self.elementTimeout))
+        XCTAssertTrue(card(MockEvent.market).waitForExistence(timeout: Self.loadTimeout))
+        XCTAssertFalse(card(MockEvent.jazz).exists)
+        XCTAssertFalse(card(MockEvent.exhibition).exists)
     }
 
     @MainActor

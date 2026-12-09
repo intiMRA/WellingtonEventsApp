@@ -60,6 +60,22 @@ struct ListViewModelLoadingTests {
         #expect(viewModel.displayFilters.filter { $0 == .source }.count == 1)
     }
 
+    @Test func refetchingKeepsTheSearchAndFiltersApplied() async throws {
+        let repository = RecordingFetchRepository(result: .success(try EventsJSONFixture.response(eventIds: ["one", "two"])))
+        let viewModel = ListViewModel(repository: repository)
+        await viewModel.fetchEvents(cachePolicy: .useCacheIfFresh)
+        let favourite = try #require(viewModel.events.first { $0.id == "two" })
+        viewModel.didTapFavouritesFilter(favourites: [favourite])
+        viewModel.didTypeSearch(string: favourite.name)
+        try #require(viewModel.events.map(\.id) == ["two"])
+
+        await viewModel.fetchEvents(cachePolicy: .reloadIgnoringCache)
+
+        #expect(viewModel.events.map(\.id) == ["two"])
+        #expect(viewModel.selectedFilterSource() == [.favorited, .search])
+        #expect(viewModel.allEvents.count == 2)
+    }
+
     @Test func fetchPassesTheCachePolicyToTheRepository() async throws {
         let repository = RecordingFetchRepository(result: .success(try EventsJSONFixture.response(eventIds: ["one"])))
         let viewModel = ListViewModel(repository: repository)

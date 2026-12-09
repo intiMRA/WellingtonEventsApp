@@ -39,8 +39,24 @@ struct BurgerListViewModelLoadingTests {
         dietaryRequirements: [],
         url: "https://example.com/burger")
 
+    private static let otherBurger = BurgerModel(
+        id: "burger-2",
+        name: "Other Sandwich",
+        image: "https://example.com/other.jpg",
+        description: "Another one",
+        price: 20,
+        beerMatchPrice: nil,
+        mealAvailable: "Dinner",
+        beerMatch: "Lager",
+        venue: "Other Venue",
+        coordinates: Location(lat: -41.3, long: 174.77),
+        sidesIncluded: true,
+        mainProtein: "Chicken",
+        dietaryRequirements: [],
+        url: "https://example.com/other")
+
     private static let response = BurgerResponse(
-        burgers: [burger],
+        burgers: [burger, otherBurger],
         filters: .init(dietaryRequirements: [], priceRange: .init(min: 10, max: 30), beerMatch: [], proteins: []))
 
     @Test func needsInitialLoadUntilBurgersAreFetched() async {
@@ -50,8 +66,8 @@ struct BurgerListViewModelLoadingTests {
         await viewModel.fetchBurgers(cachePolicy: .useCacheIfFresh)
 
         #expect(!viewModel.needsInitialLoad)
-        #expect(viewModel.burgers.map(\.id) == ["burger-1"])
-        #expect(viewModel.allBurgers.map(\.id) == ["burger-1"])
+        #expect(viewModel.burgers.map(\.id) == ["burger-1", "burger-2"])
+        #expect(viewModel.allBurgers.map(\.id) == ["burger-1", "burger-2"])
     }
 
     @Test func stillNeedsInitialLoadWhenFetchFails() async {
@@ -62,6 +78,18 @@ struct BurgerListViewModelLoadingTests {
 
         #expect(viewModel.needsInitialLoad)
         #expect(viewModel.burgers.isEmpty)
+    }
+
+    @Test func refetchingKeepsTheSearchApplied() async {
+        let viewModel = BurgerListViewModel(repository: RecordingBurgerRepository(result: .success(Self.response)))
+        await viewModel.fetchBurgers(cachePolicy: .useCacheIfFresh)
+        viewModel.didTypeSearch(string: Self.otherBurger.name)
+        #expect(viewModel.burgers.map(\.id) == ["burger-2"])
+
+        await viewModel.fetchBurgers(cachePolicy: .reloadIgnoringCache)
+
+        #expect(viewModel.burgers.map(\.id) == ["burger-2"])
+        #expect(viewModel.allBurgers.count == 2)
     }
 
     @Test func fetchPassesTheCachePolicyToTheRepository() async {

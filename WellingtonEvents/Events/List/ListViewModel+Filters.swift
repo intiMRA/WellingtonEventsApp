@@ -43,7 +43,7 @@ extension ListViewModel {
         applyFilters()
     }
     
-    private func applyFilters() {
+    func applyFilters() {
         guard !selectedFilters.isEmpty else {
             events = allEvents
             selectedFilters = []

@@ -66,7 +66,6 @@ class BurgerListViewModel: ObservableObject {
     }
     
     func fetchBurgers(cachePolicy: CachePolicy) async {
-        selectedFilters = []
         isLoading = true
         defer {
             Task { [weak self] in
@@ -76,16 +75,16 @@ class BurgerListViewModel: ObservableObject {
         }
         do {
             let response = try await repository.fetchBurgers(cachePolicy: cachePolicy)
-            burgers = response.burgers
+            allBurgers = response.burgers
             filters = response.filters
             needsInitialLoad = false
         }
         catch {
             print(error.localizedDescription)
-            burgers = []
+            allBurgers = []
             filters = nil
         }
-        allBurgers = burgers
+        applyFilters()
         Task { [weak self] in
             guard let self else { return }
             for burger in allBurgers {

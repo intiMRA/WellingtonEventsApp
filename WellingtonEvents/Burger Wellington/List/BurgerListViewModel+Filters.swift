@@ -55,7 +55,7 @@ extension BurgerListViewModel {
         applyFilters()
     }
     
-    private func applyFilters(scrollToTop: Bool = true) {
+    func applyFilters(scrollToTop: Bool = true) {
         guard !selectedFilters.isEmpty else {
             burgers = allBurgers
             selectedFilters = []
