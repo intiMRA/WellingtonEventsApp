@@ -20,13 +20,6 @@ enum UrlBuilder: String, NetworkLayerURLBuilder {
 
 actor DefaultEventsRepository: EventsRepository {
     
-    enum DefaultEventsRepositoryError: Error {
-        case failedToFetchResponse(underlying: EventsRemoteSourceError)
-        case cancelled
-        case decoding(underlying: any Error)
-        case encoding(underlying: any Error)
-    }
-
     static let calendar = Calendar.current
     
     enum Keys: String {
@@ -47,8 +40,8 @@ actor DefaultEventsRepository: EventsRepository {
         self.remote = remote
     }
     
-    func fetchEvents() async throws(DefaultEventsRepositoryError) -> EventsResponse? {
-        if canFetchFromCache(), let cachedResponse = try cachedResponse() {
+    func fetchEvents(cachePolicy: CachePolicy) async throws(EventsRepositoryError) -> EventsResponse? {
+        if cachePolicy == .useCacheIfFresh, canFetchFromCache(), let cachedResponse = try cachedResponse() {
             return cachedResponse
         }
         let response: EventsResponse
@@ -80,26 +73,26 @@ actor DefaultEventsRepository: EventsRepository {
         return Self.calendar.isDate(.now, inSameDayAs: userDefaultsDate)
     }
     
-    func didSaveToCalendar(event: EventInfo) throws(DefaultEventsRepositoryError) {
+    func didSaveToCalendar(event: EventInfo) throws(EventsRepositoryError) {
         var calendar = try retrieveSavedToCalendar()
         calendar.append(event)
         try save(toCalendar: calendar)
     }
     
-    func retrieveSavedToCalendar() throws(DefaultEventsRepositoryError) -> [EventInfo] {
+    func retrieveSavedToCalendar() throws(EventsRepositoryError) -> [EventInfo] {
         guard let data = defaults.object(forKey: Keys.calendar.rawValue) as? Data else {
             return []
         }
         return try decode([EventInfo].self, from: data)
     }
     
-    func didDeleteFromCalendar(event: EventInfo) throws(DefaultEventsRepositoryError) {
+    func didDeleteFromCalendar(event: EventInfo) throws(EventsRepositoryError) {
         var calendar = try retrieveSavedToCalendar()
         calendar.removeAll(where: { $0.id == event.id })
         try save(toCalendar: calendar)
     }
     
-    func saveToFavorites(event: EventInfo) throws(DefaultEventsRepositoryError) {
+    func saveToFavorites(event: EventInfo) throws(EventsRepositoryError) {
         var favourites = retrieveFavorites()
         favourites.append(event)
         try save(favourites: favourites)
@@ -113,40 +106,40 @@ actor DefaultEventsRepository: EventsRepository {
         return events
     }
     
-    func deleteFromFavorites(event: EventInfo) throws(DefaultEventsRepositoryError) {
+    func deleteFromFavorites(event: EventInfo) throws(EventsRepositoryError) {
         var favourites = retrieveFavorites()
         favourites.removeAll(where: { $0.id == event.id })
         try save(favourites: favourites)
     }
     
-    func deleteFromFavorites(eventIds: [String]) throws(DefaultEventsRepositoryError) {
+    func deleteFromFavorites(eventIds: [String]) throws(EventsRepositoryError) {
         var favourites = retrieveFavorites()
         favourites.removeAll(where: { event in eventIds.contains(where: { event.id == $0 }) })
         try save(favourites: favourites)
     }
     
-    func didDeleteFromCalendar(eventIds: [String]) throws(DefaultEventsRepositoryError) {
+    func didDeleteFromCalendar(eventIds: [String]) throws(EventsRepositoryError) {
         var calendar = try retrieveSavedToCalendar()
         calendar.removeAll(where: { event in eventIds.contains(where: { event.id == $0 }) })
         try save(toCalendar: calendar)
     }
     
-    private func cachedResponse() throws(DefaultEventsRepositoryError) -> EventsResponse? {
+    private func cachedResponse() throws(EventsRepositoryError) -> EventsResponse? {
         guard let data = defaults.data(forKey: Keys.eventsResponse.rawValue) else {
             return nil
         }
         return try decode(EventsResponse.self, from: data)
     }
     
-    private func save(favourites: [EventInfo]) throws(DefaultEventsRepositoryError) {
+    private func save(favourites: [EventInfo]) throws(EventsRepositoryError) {
         defaults.set(try encode(favourites), forKey: Keys.favouriteEvents.rawValue)
     }
     
-    private func save(toCalendar events: [EventInfo]) throws(DefaultEventsRepositoryError) {
+    private func save(toCalendar events: [EventInfo]) throws(EventsRepositoryError) {
         defaults.set(try encode(events), forKey: Keys.calendar.rawValue)
     }
     
-    private func encode(_ value: some Encodable) throws(DefaultEventsRepositoryError) -> Data {
+    private func encode(_ value: some Encodable) throws(EventsRepositoryError) -> Data {
         do {
             return try JSONEncoder().encode(value)
         }
@@ -155,7 +148,7 @@ actor DefaultEventsRepository: EventsRepository {
         }
     }
     
-    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws(DefaultEventsRepositoryError) -> T {
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws(EventsRepositoryError) -> T {
         do {
             return try JSONDecoder().decode(type, from: data)
         }

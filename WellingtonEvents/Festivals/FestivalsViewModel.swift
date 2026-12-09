@@ -28,6 +28,9 @@ class FestivalsViewModel {
     var currentFestivalDetails: [FestivalDetails] = []
     
     func fetchFestivals() async {
+        guard currentFestivalDetails.isEmpty else {
+            return
+        }
         currentFestivalDetails = (try? await NetworkLayer.defaultNetworkLayer.request(.init(urlBuilder: UrlBuilder.festivalDetails, httpMethod: .GET))) ?? []
     }
 }

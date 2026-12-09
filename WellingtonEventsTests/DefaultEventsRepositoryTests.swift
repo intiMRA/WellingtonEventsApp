@@ -42,7 +42,7 @@ struct DefaultEventsRepositoryTests {
         let remote = FakeEventsRemoteSource(result: .success(try EventsJSONFixture.response(eventIds: ["remote"])))
         let repository = DefaultEventsRepository(defaults: try makeEmptySuite(), remote: remote)
 
-        let response = try await repository.fetchEvents()
+        let response = try await repository.fetchEvents(cachePolicy: .useCacheIfFresh)
 
         #expect(response?.events.map(\.id) == ["remote"])
         #expect(await remote.callCount == 1)
@@ -55,10 +55,34 @@ struct DefaultEventsRepositoryTests {
         let remote = FakeEventsRemoteSource(result: .success(try EventsJSONFixture.response(eventIds: ["remote"])))
         let repository = DefaultEventsRepository(defaults: try suite(), remote: remote)
 
-        let response = try await repository.fetchEvents()
+        let response = try await repository.fetchEvents(cachePolicy: .useCacheIfFresh)
 
         #expect(response?.events.map(\.id) == ["cached"])
         #expect(await remote.callCount == 0)
+    }
+
+    @Test func reloadIgnoringCacheCallsRemoteEvenWithTodaysCache() async throws {
+        try seedCache(try makeEmptySuite(), eventIds: ["cached"], savedOn: Date.now.asString(with: .ddMMYyyy))
+        let remote = FakeEventsRemoteSource(result: .success(try EventsJSONFixture.response(eventIds: ["remote"])))
+        let repository = DefaultEventsRepository(defaults: try suite(), remote: remote)
+
+        let response = try await repository.fetchEvents(cachePolicy: .reloadIgnoringCache)
+
+        #expect(response?.events.map(\.id) == ["remote"])
+        #expect(await remote.callCount == 1)
+        let cached = try #require(try suite().data(forKey: Keys.eventsResponse.rawValue))
+        #expect(try JSONDecoder().decode(EventsResponse.self, from: cached).events.map(\.id) == ["remote"])
+    }
+
+    @Test func reloadIgnoringCacheFallsBackToCacheWhenRemoteFails() async throws {
+        try seedCache(try makeEmptySuite(), eventIds: ["cached"], savedOn: Date.now.asString(with: .ddMMYyyy))
+        let remote = FakeEventsRemoteSource(result: .failure(.request(underlying: RemoteFailure())))
+        let repository = DefaultEventsRepository(defaults: try suite(), remote: remote)
+
+        let response = try await repository.fetchEvents(cachePolicy: .reloadIgnoringCache)
+
+        #expect(response?.events.map(\.id) == ["cached"])
+        #expect(await remote.callCount == 1)
     }
 
     @Test func refetchesWhenCacheIsFromAnotherDay() async throws {
@@ -67,7 +91,7 @@ struct DefaultEventsRepositoryTests {
         let repository = DefaultEventsRepository(defaults: try suite(), remote: remote)
 
         #expect(await !repository.canFetchFromCache())
-        let response = try await repository.fetchEvents()
+        let response = try await repository.fetchEvents(cachePolicy: .useCacheIfFresh)
 
         #expect(response?.events.map(\.id) == ["remote"])
         #expect(await remote.callCount == 1)
@@ -78,7 +102,7 @@ struct DefaultEventsRepositoryTests {
         let remote = FakeEventsRemoteSource(result: .failure(.request(underlying: RemoteFailure())))
         let repository = DefaultEventsRepository(defaults: try suite(), remote: remote)
 
-        let response = try await repository.fetchEvents()
+        let response = try await repository.fetchEvents(cachePolicy: .useCacheIfFresh)
 
         #expect(response?.events.map(\.id) == ["cached"])
         #expect(await remote.callCount == 1)
@@ -90,9 +114,9 @@ struct DefaultEventsRepositoryTests {
             remote: FakeEventsRemoteSource(result: .failure(.request(underlying: RemoteFailure()))))
 
         await #expect {
-            _ = try await repository.fetchEvents()
+            _ = try await repository.fetchEvents(cachePolicy: .useCacheIfFresh)
         } throws: { error in
-            guard case .failedToFetchResponse = error as? DefaultEventsRepository.DefaultEventsRepositoryError else {
+            guard case .failedToFetchResponse = error as? EventsRepositoryError else {
                 return false
             }
             return true
@@ -104,9 +128,9 @@ struct DefaultEventsRepositoryTests {
         let repository = DefaultEventsRepository(defaults: try suite(), remote: FakeEventsRemoteSource(result: .failure(.cancelled)))
 
         await #expect {
-            _ = try await repository.fetchEvents()
+            _ = try await repository.fetchEvents(cachePolicy: .useCacheIfFresh)
         } throws: { error in
-            guard case .cancelled = error as? DefaultEventsRepository.DefaultEventsRepositoryError else {
+            guard case .cancelled = error as? EventsRepositoryError else {
                 return false
             }
             return true

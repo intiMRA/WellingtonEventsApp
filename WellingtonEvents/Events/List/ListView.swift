@@ -19,7 +19,6 @@ struct ListView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @FocusState private var focusState: ViewFocusState?
-    private let spaceName = "pullToRefresh"
     private let scrollViewId = "scrollView"
     @State private var width: CGFloat = .zero
     
@@ -38,8 +37,7 @@ struct ListView: View {
         }
         .disabled(viewModel.isLoading)
         .task {
-            guard !viewModel.isBackTap else {
-                viewModel.isBackTap = false
+            guard viewModel.needsInitialLoad else {
                 return
             }
             await viewModel.setup()
@@ -148,6 +146,7 @@ extension ListView {
         VStack {
             LottieView(lottieFile: .fountain, loopMode: .loop)
             Text("Loading...")
+                .accessibilityIdentifier(AccessibilityID.eventsLoadingLabel)
                 .font(.subheadline)
                 .foregroundStyle(.fountainBackground)
                 .padding(.bottom, .medium)
@@ -206,7 +205,6 @@ extension ListView {
                 }),
                 width: $width
             ) {
-                viewModel.isBackTap = true
                 router.navigate(to: .eventDetails($0, viewModel.repository))
             }
         }
@@ -217,14 +215,12 @@ extension ListView {
     @ViewBuilder
     var listView: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                PullToRefreshView(coordinateSpaceName: spaceName) {
-                    Task {
-                        await viewModel.fetchEvents()
-                        await actionsManager.setUp(events: viewModel.events)
-                    }
+            PullToRefreshScrollView {
+                Task {
+                    await viewModel.fetchEvents(cachePolicy: .reloadIgnoringCache)
+                    await actionsManager.setUp(events: viewModel.events)
                 }
-                
+            } content: {
                 VStack(alignment: .leading, spacing: .medium) {
                     switch horizontalSizeClass {
                     case .regular:
@@ -243,7 +239,6 @@ extension ListView {
                 }
             }
         }
-        .coordinateSpace(name: spaceName)
     }
 }
 

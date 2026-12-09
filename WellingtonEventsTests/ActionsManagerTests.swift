@@ -20,7 +20,7 @@ private actor RecordingEventsRepository: EventsRepository {
         shouldFail = true
     }
 
-    func fetchEvents() async throws -> EventsResponse? { nil }
+    func fetchEvents(cachePolicy: CachePolicy) async throws(EventsRepositoryError) -> EventsResponse? { nil }
     func canFetchFromCache() -> Bool { false }
 
     func saveToFavorites(event: EventInfo) throws {

@@ -8,8 +8,15 @@
 import Foundation
 import NetworkLayerSPM
 
+enum BurgerRepositoryError: Error {
+    case failedToFetchResponse(underlying: any Error)
+    case cancelled
+    case decoding(underlying: any Error)
+    case encoding(underlying: any Error)
+}
+
 protocol BurgerRepositoryProtocol: AnyObject, Actor {
-    func fetchBurgers() async throws -> BurgerResponse
+    func fetchBurgers(cachePolicy: CachePolicy) async throws(BurgerRepositoryError) -> BurgerResponse
     func getFavoriteBurgers() async -> [BurgerModel]
     func addFavoriteBurger(_ burger: BurgerModel) async throws
     func removeFavoriteBurger(_ burger: BurgerModel) async throws
@@ -17,10 +24,6 @@ protocol BurgerRepositoryProtocol: AnyObject, Actor {
 
 actor BurgerRepository: BurgerRepositoryProtocol {
     static let calendar = Calendar.current
-    
-    enum BurgerRepositoryError: Error {
-        case failedToFetchResponse
-    }
     
     enum DefaultKeys: String {
         case favoriteBurgers
@@ -48,24 +51,44 @@ actor BurgerRepository: BurgerRepositoryProtocol {
         try save(favourites: favourites)
     }
     
-    func fetchBurgers() async throws -> BurgerResponse {
-        if canFetchFromCache() {
-            if let cachedResponseData = UserDefaults.standard.data(forKey: DefaultKeys.burgersResponseCache.rawValue) {
-                return try JSONDecoder().decode(BurgerResponse.self, from: cachedResponseData)
-            }
+    func fetchBurgers(cachePolicy: CachePolicy) async throws(BurgerRepositoryError) -> BurgerResponse {
+        if cachePolicy == .useCacheIfFresh, canFetchFromCache(), let cachedResponse = try cachedResponse() {
+            return cachedResponse
         }
-        guard let response: BurgerResponse = try await NetworkLayer.defaultNetworkLayer.request(.init(urlBuilder: UrlBuilder.burgers, httpMethod: .GET)) else {
-            if let cachedResponseData = UserDefaults.standard.data(forKey: DefaultKeys.burgersResponseCache.rawValue) {
-                return try JSONDecoder().decode(BurgerResponse.self, from: cachedResponseData)
-            }
-            else {
-                throw BurgerRepositoryError.failedToFetchResponse
-            }
+        let response: BurgerResponse
+        do {
+            response = try await NetworkLayer.defaultNetworkLayer.request(.init(urlBuilder: UrlBuilder.burgers, httpMethod: .GET))
         }
-        UserDefaults.standard.set(try JSONEncoder().encode(response), forKey: DefaultKeys.burgersResponseCache.rawValue)
+        catch {
+            if error.isCancellation {
+                throw .cancelled
+            }
+            guard let cachedResponse = try cachedResponse() else {
+                throw .failedToFetchResponse(underlying: error)
+            }
+            return cachedResponse
+        }
+        do {
+            UserDefaults.standard.set(try JSONEncoder().encode(response), forKey: DefaultKeys.burgersResponseCache.rawValue)
+        }
+        catch {
+            throw .encoding(underlying: error)
+        }
         UserDefaults.standard.set(Date.now.asString(with: .ddMMYyyy), forKey: DefaultKeys.burgersCacheDate.rawValue)
         
         return response
+    }
+    
+    private func cachedResponse() throws(BurgerRepositoryError) -> BurgerResponse? {
+        guard let cachedResponseData = UserDefaults.standard.data(forKey: DefaultKeys.burgersResponseCache.rawValue) else {
+            return nil
+        }
+        do {
+            return try JSONDecoder().decode(BurgerResponse.self, from: cachedResponseData)
+        }
+        catch {
+            throw .decoding(underlying: error)
+        }
     }
     
     func canFetchFromCache() -> Bool {

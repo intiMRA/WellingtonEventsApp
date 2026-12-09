@@ -38,8 +38,8 @@ class BurgerListViewModel: ObservableObject {
     @Published var burgers: [BurgerModel] = []
     @Published var allBurgers: [BurgerModel] = []
     @Published var isLoading: Bool = true
-    @Published var isBackTap = false
-    let repository: BurgerRepositoryProtocol = BurgerRepository()
+    private(set) var needsInitialLoad = true
+    let repository: any BurgerRepositoryProtocol
     
     var filters: BurgerResponse.Filters?
     @Published var selectedFilters: [any BurgerFilterObjectProtocol] = []
@@ -48,7 +48,8 @@ class BurgerListViewModel: ObservableObject {
     @Published var scrollToTop: Bool = false
     
     @Published var isInCalendar: [String: Bool] = [:]
-    init() {
+    init(repository: any BurgerRepositoryProtocol = BurgerRepository()) {
+        self.repository = repository
         $searchText
             .dropFirst()
             .debounce(for: .seconds(0.1), scheduler: DispatchQueue.main)
@@ -64,8 +65,7 @@ class BurgerListViewModel: ObservableObject {
             .store(in: &cancellables)
     }
     
-    func fetchBurgers() async {
-        selectedFilters = []
+    func fetchBurgers(cachePolicy: CachePolicy) async {
         isLoading = true
         defer {
             Task { [weak self] in
@@ -73,11 +73,18 @@ class BurgerListViewModel: ObservableObject {
                 self?.isLoading = false
             }
         }
-        let response: BurgerResponse? = try? await repository.fetchBurgers()
-
-        burgers = response?.burgers ?? []
-        filters = response?.filters
-        allBurgers = burgers
+        do {
+            let response = try await repository.fetchBurgers(cachePolicy: cachePolicy)
+            allBurgers = response.burgers
+            filters = response.filters
+            needsInitialLoad = false
+        }
+        catch {
+            print(error.localizedDescription)
+            allBurgers = []
+            filters = nil
+        }
+        applyFilters()
         Task { [weak self] in
             guard let self else { return }
             for burger in allBurgers {
