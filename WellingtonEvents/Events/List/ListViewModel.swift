@@ -51,7 +51,7 @@ class ListViewModel: ObservableObject {
     var allEvents: [EventInfo]
     @Published var events: [EventInfo]
     @Published var isLoading: Bool = true
-    @Published var isBackTap = false
+    private(set) var needsInitialLoad = true
     
     @Published var searchText = ""
     var oldSearchText: String = ""
@@ -75,7 +75,7 @@ class ListViewModel: ObservableObject {
     
     func setup() async {
         locationManager.requestWhenInUseAuthorization()
-        await fetchEvents()
+        await fetchEvents(cachePolicy: .useCacheIfFresh)
     }
     
     init(
@@ -102,7 +102,7 @@ class ListViewModel: ObservableObject {
                 .store(in: &cancellables)
         }
     
-    func fetchEvents() async {
+    func fetchEvents(cachePolicy: CachePolicy) async {
         selectedFilters = []
         isLoading = true
         defer {
@@ -112,7 +112,7 @@ class ListViewModel: ObservableObject {
             }
         }
         do {
-            let response = try await repository.fetchEvents()
+            let response = try await repository.fetchEvents(cachePolicy: cachePolicy)
             events = (response?.events.filter { !$0.dates.isEmpty } ?? [])
                 .sorted(by: {
                     guard let date1 = $0.dates.first, let date2 = $1.dates.first else {
@@ -122,13 +122,14 @@ class ListViewModel: ObservableObject {
                 })
             
             filters = response?.filters
-            if response?.filters?.eventTypes != nil {
+            if response?.filters?.eventTypes != nil, !displayFilters.contains(.eventType) {
                 displayFilters.append(.eventType)
             }
-            if response?.filters?.sources != nil {
+            if response?.filters?.sources != nil, !displayFilters.contains(.source) {
                 displayFilters.append(.source)
             }
             allEvents = events
+            needsInitialLoad = false
         }
         catch {
             print(error.localizedDescription)

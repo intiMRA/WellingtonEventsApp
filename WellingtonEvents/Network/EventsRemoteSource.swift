@@ -22,7 +22,7 @@ struct NetworkEventsRemoteSource: EventsRemoteSource {
             return try await NetworkLayer.defaultNetworkLayer.request(.init(urlBuilder: UrlBuilder.events, httpMethod: .GET))
         }
         catch {
-            if error is CancellationError || (error as? URLError)?.code == .cancelled {
+            if error.isCancellation {
                 throw .cancelled
             }
             throw .request(underlying: error)

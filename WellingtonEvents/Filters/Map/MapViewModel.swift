@@ -98,7 +98,7 @@ class MapViewModel: ObservableObject {
     
     func fetchEvents() async {
         do {
-            let response = try await repository.fetchEvents()
+            let response = try await repository.fetchEvents(cachePolicy: .useCacheIfFresh)
             let events = (response?.events.filter { !$0.dates.isEmpty } ?? [])
             
             var locationEvents: [String: MapEventtModel] = [:]

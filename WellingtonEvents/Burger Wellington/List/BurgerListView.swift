@@ -16,7 +16,6 @@ struct BurgerListView: View {
     @State private var width: CGFloat = .zero
     @FocusState var focusState: ViewFocusState?
     private let scrollViewId = "scrollViewId"
-    private let spaceName = "pullToRefresh"
     var body: some View {
         ZStack(alignment: .bottom) {
             Group {
@@ -65,12 +64,11 @@ struct BurgerListView: View {
             viewModel.didTapFavouritesFilter(favourites: burgerActionsManager.favourites)
         })
         .task {
-            guard !viewModel.isBackTap else {
-                viewModel.isBackTap = false
+            guard viewModel.needsInitialLoad else {
                 viewModel.refreshCalendarState()
                 return
             }
-            await viewModel.fetchBurgers()
+            await viewModel.fetchBurgers(cachePolicy: .useCacheIfFresh)
             await burgerActionsManager.loadFavourites()
         }
         .disabled(viewModel.isLoading)
@@ -116,12 +114,11 @@ extension BurgerListView {
     @ViewBuilder
     var burgerList: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                PullToRefreshView(coordinateSpaceName: spaceName) {
-                    Task {
-                        await viewModel.fetchBurgers()
-                    }
+            PullToRefreshScrollView {
+                Task {
+                    await viewModel.fetchBurgers(cachePolicy: .reloadIgnoringCache)
                 }
+            } content: {
                 burgerStackView
                     .id(scrollViewId)
             }
@@ -133,7 +130,6 @@ extension BurgerListView {
                 }
             }
         }
-        .coordinateSpace(name: spaceName)
     }
 }
 
@@ -254,7 +250,6 @@ extension BurgerListView {
                         }),
                     model: model,
                     width: width) { model in
-                        viewModel.isBackTap = true
                         router.navigate(to: .burgerDetails(model: model))
                     }
             }

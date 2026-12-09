@@ -8,8 +8,15 @@
 import Foundation
 import NetworkLayerSPM
 
+enum EventsRepositoryError: Error {
+    case failedToFetchResponse(underlying: EventsRemoteSourceError)
+    case cancelled
+    case decoding(underlying: any Error)
+    case encoding(underlying: any Error)
+}
+
 protocol EventsRepository: AnyObject, Actor {
-    func fetchEvents() async throws -> EventsResponse?
+    func fetchEvents(cachePolicy: CachePolicy) async throws(EventsRepositoryError) -> EventsResponse?
     func report(category report: CategoryReport) async throws
     func saveToFavorites(event: EventInfo) throws
     func retrieveFavorites() throws -> [EventInfo]

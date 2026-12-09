@@ -24,7 +24,7 @@ private actor FakeEventsRepository: EventsRepository {
         }
     }
 
-    func fetchEvents() async throws -> EventsResponse? { nil }
+    func fetchEvents(cachePolicy: CachePolicy) async throws(EventsRepositoryError) -> EventsResponse? { nil }
     func saveToFavorites(event: EventInfo) throws {}
     func retrieveFavorites() throws -> [EventInfo] { [] }
     func deleteFromFavorites(event: EventInfo) throws {}

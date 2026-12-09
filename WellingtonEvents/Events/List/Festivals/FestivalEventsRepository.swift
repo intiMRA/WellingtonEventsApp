@@ -20,10 +20,6 @@ enum FestivalUrlBuilder: NetworkLayerURLBuilder {
 
 actor FestivalEventsRepository: EventsRepository {
     
-    enum DefaultEventsRepositoryError: Error {
-        case failedToFetchResponse
-    }
-    
     static let calendar = Calendar.current
     
     let fetchUrl: FestivalUrlBuilder
@@ -49,24 +45,44 @@ actor FestivalEventsRepository: EventsRepository {
         self.festivalId = festivalId
     }
     
-    func fetchEvents() async throws -> EventsResponse? {
-        if canFetchFromCache() {
-            if let cachedResponseData = UserDefaults.standard.data(forKey: festivalEventsResponse) {
-                return try JSONDecoder().decode(EventsResponse.self, from: cachedResponseData)
-            }
+    func fetchEvents(cachePolicy: CachePolicy) async throws(EventsRepositoryError) -> EventsResponse? {
+        if cachePolicy == .useCacheIfFresh, canFetchFromCache(), let cachedResponse = try cachedResponse() {
+            return cachedResponse
         }
-        guard let response: EventsResponse = try? await NetworkLayer.defaultNetworkLayer.request(.init(urlBuilder: fetchUrl, httpMethod: .GET)) else {
-            if let cachedResponseData = UserDefaults.standard.data(forKey: festivalEventsResponse) {
-                return try JSONDecoder().decode(EventsResponse.self, from: cachedResponseData)
-            }
-            else {
-                throw DefaultEventsRepositoryError.failedToFetchResponse
-            }
+        let response: EventsResponse
+        do {
+            response = try await NetworkLayer.defaultNetworkLayer.request(.init(urlBuilder: fetchUrl, httpMethod: .GET))
         }
-        UserDefaults.standard.set(try JSONEncoder().encode(response), forKey: festivalEventsResponse)
+        catch {
+            if error.isCancellation {
+                throw .cancelled
+            }
+            guard let cachedResponse = try cachedResponse() else {
+                throw .failedToFetchResponse(underlying: .request(underlying: error))
+            }
+            return cachedResponse
+        }
+        do {
+            UserDefaults.standard.set(try JSONEncoder().encode(response), forKey: festivalEventsResponse)
+        }
+        catch {
+            throw .encoding(underlying: error)
+        }
         UserDefaults.standard.set(Date.now.asString(with: .ddMMYyyy), forKey: festivalDate)
         
         return response
+    }
+    
+    private func cachedResponse() throws(EventsRepositoryError) -> EventsResponse? {
+        guard let cachedResponseData = UserDefaults.standard.data(forKey: festivalEventsResponse) else {
+            return nil
+        }
+        do {
+            return try JSONDecoder().decode(EventsResponse.self, from: cachedResponseData)
+        }
+        catch {
+            throw .decoding(underlying: error)
+        }
     }
     
     func canFetchFromCache() -> Bool {
