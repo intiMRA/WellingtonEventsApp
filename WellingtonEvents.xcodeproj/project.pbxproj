@@ -626,7 +626,7 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/intiMRA/Desing-Library-SPM";
 			requirement = {
-				branch = "smooth-fountain-animation";
+				branch = main;
 				kind = branch;
 			};
 		};
